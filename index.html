@@ -8,15 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@500&family=Unbounded:wght@500&display=swap">
 <style>
-/* Layout: the folder sits on a full-bleed dark stage; a frosted "spec sheet" instrument panel floats over its right edge,
-   inspector rows (label · control · readout), mono spec labels, one glowing amber accent. Panel drops below the stage on phones. */
+/* Layout: full-bleed stage, the folder is the whole screen. Floating glass dock (bottom centre) opens one popover card at a time;
+   Export pill floats top right. Soft glass, big radii, one warm amber glow, mono only for live values. */
 :root{
-  --bg:#0c0d0f; --stage:#0b0c0a;
-  --glass:rgba(22,25,29,.74); --glass-hi:rgba(255,255,255,.07); --well:#0e1013; --well-line:rgba(255,255,255,.06);
-  --line:rgba(255,255,255,.07); --fg:#e9edef; --muted:#8b959b; --dim:#5f686e;
-  --alu-1:#f1f3f4; --alu-2:#a9b0b5; --alu-3:#6b7378;
-  --amber:#ff8a3d; --amber-hi:#ffb27a; --amber-deep:#d9621a; --amber-glow:rgba(255,138,61,.5); --amber-ink:#1d0e05;
-  --dusk:#7f9cc6;
+  --bg:#0a0b0c; --stage:#0b0c0a;
+  --glass:rgba(28,31,36,.62); --glass-strong:rgba(24,27,31,.82); --edge:rgba(255,255,255,.09); --edge-hi:rgba(255,255,255,.14);
+  --well:rgba(0,0,0,.28); --fg:#f0f3f4; --muted:#9aa4aa; --dim:#667077;
+  --amber:#ff8a3d; --amber-hi:#ffb27a; --amber-deep:#e2661e; --amber-glow:rgba(255,138,61,.45); --amber-ink:#1d0e05;
   --ui:"Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --mark:"Unbounded", "Instrument Sans", system-ui, sans-serif;
@@ -25,318 +23,338 @@
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
-.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
-
-/* top strip */
-header{display:flex;align-items:center;gap:14px;padding-block:11px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--bg)}
-.mark{font-family:var(--mark);font-weight:500;font-size:15px;letter-spacing:.02em}
-.mark span{color:var(--amber);text-shadow:0 0 12px var(--amber-glow)}
-header p{margin:0;color:var(--muted);font-size:13px}
-.tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow:hidden}
+main{position:relative;height:100%}
 
 /* stage */
-main{position:relative;min-height:0}
-.stage{position:absolute;inset:0;display:grid;place-items:center;background:var(--stage);padding:28px 412px 28px 28px;overflow:hidden}
+.stage{position:absolute;inset:0;display:grid;place-items:center;background:var(--stage);padding:76px 24px 124px;overflow:hidden}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 50% 45%,rgba(120,190,200,.07),transparent 70%)}
 .stage.checker{background-color:#1a1d20;background-image:linear-gradient(45deg,#24282c 25%,transparent 25%),linear-gradient(-45deg,#24282c 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#24282c 75%),linear-gradient(-45deg,transparent 75%,#24282c 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
-#view{display:block;max-width:100%;touch-action:none;cursor:grab}
+#view{position:relative;z-index:1;display:block;max-width:100%;touch-action:none;cursor:grab}
 #view.dragging{cursor:grabbing}
-.stage-hint{position:absolute;left:18px;bottom:16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);pointer-events:none}
-.drop-veil{position:absolute;inset:14px 400px 14px 14px;border:1.5px dashed var(--amber);border-radius:16px;display:grid;place-items:center;color:var(--amber-hi);font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:rgba(40,20,8,.55)}
+.drop-veil{position:absolute;inset:16px;z-index:5;border:1.5px dashed var(--amber);border-radius:28px;display:grid;place-items:center;color:var(--amber-hi);font-weight:500;background:rgba(30,14,4,.55);backdrop-filter:blur(6px)}
 
-/* floating frosted panel */
-aside{position:absolute;top:14px;right:14px;bottom:14px;width:384px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
-  background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden;
-  backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);
-  box-shadow:inset 0 1px 0 var(--glass-hi),0 30px 70px -24px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.4)}
-aside::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.spec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px 11px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.spec b{font-weight:500;color:var(--muted)}
-#specLine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:right}
-.controls{overflow-y:auto;padding:4px 10px 10px;scrollbar-width:thin;scrollbar-color:#2a2f34 transparent}
+/* glass surfaces */
+.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);
+  box-shadow:inset 0 1px 0 var(--edge-hi),0 20px 50px -18px rgba(0,0,0,.7)}
 
-/* sections */
-details{border-radius:12px;margin-top:6px}
-details[open]{background:rgba(255,255,255,.018);box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
-summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 10px;cursor:pointer;border-radius:12px;user-select:none}
-summary::-webkit-details-marker{display:none}
-summary:hover{background:rgba(255,255,255,.025)}
-summary:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
-.num{font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:.06em;min-width:18px}
-.sec-title{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--fg)}
-.sec-meta{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.06em}
-.chev{width:14px;height:14px;color:var(--dim);transition:transform .2s ease}
-details[open] .chev{transform:rotate(180deg)}
-.sec-body{display:grid;gap:10px;padding:2px 10px 14px}
+/* top bar */
+.topbar{position:absolute;z-index:10;top:max(16px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.mark{font-family:var(--mark);font-weight:500;font-size:15px;letter-spacing:.02em;padding:9px 16px;border-radius:999px}
+.mark span{color:var(--amber);text-shadow:0 0 12px var(--amber-glow)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.spec{font-family:var(--mono);font-size:11px;color:var(--muted);padding:9px 14px;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--amber-ink);
+  background:radial-gradient(120% 160% at 50% -20%,var(--amber-hi),var(--amber) 50%,var(--amber-deep));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(255,170,110,.4),0 8px 26px -6px var(--amber-glow);transition:box-shadow .2s,transform .08s}
+.pill:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(255,190,140,.6),0 10px 34px -4px rgba(255,138,61,.65)}
+.pill:active{transform:translateY(1px)}
+.pill svg{width:15px;height:15px}
 
-/* inspector rows: label · control · readout */
-.prop{display:grid;grid-template-columns:84px minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:30px}
-.prop.two{grid-template-columns:84px minmax(0,1fr)}
+/* dock */
+.dock{position:absolute;z-index:10;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:22px;max-width:calc(100% - 24px)}
+.tab{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:inherit;cursor:pointer;padding:8px 14px 8px 10px;border-radius:16px;text-align:left;transition:background .15s}
+.tab:hover{background:rgba(255,255,255,.06)}
+.tab[aria-expanded=true]{background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tab .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--muted);flex:none;transition:all .2s}
+.tab[aria-expanded=true] .ico{background:radial-gradient(120% 140% at 50% -10%,var(--amber-hi),var(--amber) 55%,var(--amber-deep));color:var(--amber-ink);box-shadow:0 0 18px -2px var(--amber-glow)}
+.tab .ico svg{width:17px;height:17px}
+.tab .t{display:grid;line-height:1.2}
+.tab .t b{font-weight:500;font-size:13px}
+.tab .t span{font-size:11px;color:var(--dim);white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.dock .sep{width:1px;align-self:stretch;margin:8px 6px;background:var(--edge)}
+.swatches{display:flex;gap:6px;padding:0 8px 0 4px}
+.sw{width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 5px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
+.sw:hover{transform:translateY(-2px) scale(1.06)}
+.sw[aria-checked=true]{box-shadow:0 0 0 2px rgba(10,11,12,.9),0 0 0 3.5px var(--amber),0 0 14px var(--amber-glow)}
+.sw:focus-visible,.tab:focus-visible,.pill:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+/* popovers */
+.pop{position:absolute;z-index:9;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 76px);transform:translateX(-50%);width:min(380px,calc(100% - 24px));max-height:calc(100% - 200px);overflow-y:auto;
+  border-radius:24px;padding:16px 18px 18px;display:grid;gap:12px;background:var(--glass-strong);animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.pop.right{left:auto;right:max(16px,env(safe-area-inset-right,0px));top:calc(max(16px,env(safe-area-inset-top,0px)) + 54px);bottom:auto;transform:none;width:min(320px,calc(100% - 32px));animation-name:drop}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pop-head h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}
+.x{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.06);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.x:hover{color:var(--fg);background:rgba(255,255,255,.1)}
+.x svg{width:14px;height:14px}
+
+/* rows */
+.prop{display:grid;grid-template-columns:78px minmax(0,1fr) 50px;align-items:center;gap:12px;min-height:30px}
+.prop.two{grid-template-columns:78px minmax(0,1fr)}
 .prop>label,.prop>.lbl{font-size:12.5px;color:var(--muted)}
-output,.readout{font-family:var(--mono);font-size:11px;color:var(--fg);font-variant-numeric:tabular-nums;text-align:right;
-  background:var(--well);border:1px solid var(--well-line);border-radius:6px;padding:4px 6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+output{font-family:var(--mono);font-size:11px;color:var(--fg);font-variant-numeric:tabular-nums;text-align:right}
 .inline{display:flex;align-items:center;gap:8px;min-width:0}
 .inline input[type=range]{flex:1;min-width:0}
+.hint{font-size:12px;color:var(--dim);margin:0}
 
-/* range: thin well, amber fill, aluminium knob */
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer;--p:50%}
-input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--amber) 0,var(--amber) var(--p),#2a2f35 var(--p));box-shadow:0 0 10px -2px var(--amber-glow)}
-input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:#2a2f35}
-input[type=range]::-moz-range-progress{height:3px;border-radius:3px;background:var(--amber)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;border-radius:50%;border:0;
-  background:radial-gradient(circle at 35% 30%,var(--alu-1),var(--alu-2) 55%,var(--alu-3));box-shadow:0 1px 3px rgba(0,0,0,.7),inset 0 -1px 1px rgba(0,0,0,.25);transition:box-shadow .15s}
-input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,var(--alu-1),var(--alu-2) 55%,var(--alu-3));box-shadow:0 1px 3px rgba(0,0,0,.7)}
-input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{box-shadow:0 1px 3px rgba(0,0,0,.7),0 0 0 4px rgba(255,138,61,.18),0 0 14px var(--amber-glow)}
+/* range */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--amber) 0,var(--amber-hi) var(--p),rgba(255,255,255,.1) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.1)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--amber)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6),0 0 0 4px rgba(255,138,61,0);transition:box-shadow .15s}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{box-shadow:0 2px 6px rgba(0,0,0,.6),0 0 0 5px rgba(255,138,61,.22)}
 input[type=range]:focus-visible{outline:none}
-input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--amber)}
 
 /* fields */
-input[type=text],select{width:100%;background:var(--well);border:1px solid var(--well-line);color:var(--fg);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
-input[type=text]{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em}
+input[type=text],select{width:100%;background:var(--well);border:1px solid var(--edge);color:var(--fg);border-radius:12px;padding:9px 12px;font:inherit;font-size:13px}
 input[type=text]:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.swatch-in{position:relative;width:28px;height:28px;flex:none}
-input[type=color]{width:28px;height:28px;padding:0;border:1px solid var(--well-line);border-radius:7px;background:none;cursor:pointer}
-input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
-input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+input[type=color]{width:30px;height:30px;padding:0;border:1px solid var(--edge);border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
 
 /* switch */
-.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;cursor:pointer;font-size:12.5px;color:var(--muted)}
-.switch input{-webkit-appearance:none;appearance:none;width:32px;height:18px;border-radius:99px;background:var(--well);border:1px solid var(--well-line);position:relative;cursor:pointer;flex:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);transition:background .2s}
-.switch input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--alu-1),var(--alu-2) 60%,var(--alu-3));box-shadow:0 1px 2px rgba(0,0,0,.6);transition:transform .2s}
-.switch input:checked{background:linear-gradient(180deg,var(--amber-hi),var(--amber));border-color:rgba(255,178,122,.6);box-shadow:0 0 12px -2px var(--amber-glow)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;cursor:pointer;font-size:13px}
+.switch input{-webkit-appearance:none;appearance:none;width:36px;height:22px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5);transition:transform .2s}
+.switch input:checked{background:var(--amber);box-shadow:0 0 14px -2px var(--amber-glow)}
 .switch input:checked::after{transform:translateX(14px)}
 .switch input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
 /* buttons */
-button{font:inherit;cursor:pointer}
-.btn{background:linear-gradient(180deg,#22262b,#1a1d21);color:var(--fg);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px 12px;font-size:12.5px;min-height:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.4)}
-.btn:hover{border-color:rgba(255,255,255,.16)}
-.btn:active{transform:translateY(1px)}
-.btn.icon{width:30px;min-height:30px;padding:0;flex:none;display:grid;place-items:center;color:var(--muted)}
+button{font:inherit}
+.btn{background:rgba(255,255,255,.07);color:var(--fg);border:1px solid var(--edge);border-radius:12px;padding:7px 14px;font-size:13px;min-height:34px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.icon{width:32px;min-height:32px;padding:0;flex:none;display:grid;place-items:center;color:var(--muted);border-radius:50%}
 .btn.icon:hover{color:var(--fg)}
-.btn.quiet{background:none;border-color:transparent;box-shadow:none;color:var(--dim);padding-inline:4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.btn.quiet{background:none;border-color:transparent;color:var(--muted);padding-inline:2px;min-height:28px}
 .btn.quiet:hover{color:var(--amber-hi)}
-.lamp{position:relative;width:100%;min-height:48px;border:0;border-radius:12px;color:var(--amber-ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;
-  background:radial-gradient(120% 140% at 50% -10%,var(--amber-hi),var(--amber) 48%,var(--amber-deep));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(140,50,0,.35),0 0 0 1px rgba(255,170,110,.45),0 10px 30px -8px var(--amber-glow);transition:box-shadow .2s,transform .08s}
-.lamp:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 6px rgba(140,50,0,.3),0 0 0 1px rgba(255,190,140,.6),0 12px 40px -6px rgba(255,138,61,.7)}
+.lamp{width:100%;min-height:48px;border:0;border-radius:16px;color:var(--amber-ink);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
+  background:radial-gradient(120% 160% at 50% -20%,var(--amber-hi),var(--amber) 50%,var(--amber-deep));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(255,170,110,.4),0 10px 30px -8px var(--amber-glow);transition:box-shadow .2s,transform .08s}
+.lamp:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(255,190,140,.6),0 12px 40px -6px rgba(255,138,61,.7)}
 .lamp:active{transform:translateY(1px)}
 .lamp:disabled{opacity:.7;cursor:progress}
-.lamp .size{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;opacity:.75}
+.lamp .size{font-family:var(--mono);font-size:11px;font-weight:500;opacity:.7}
 
-/* upload module */
-.upload{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border-radius:10px;background:var(--well);border:1px dashed rgba(255,255,255,.1)}
-.thumb{width:42px;height:54px;border-radius:4px;background:#07090a center/cover no-repeat;border:1px solid var(--well-line);box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.upload .meta{min-width:0;display:grid;gap:3px}
-.upload .name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.upload .sub{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-hi);border:1px solid rgba(255,138,61,.35);border-radius:99px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+/* upload */
+.upload{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--well);border:1px solid var(--edge)}
+.thumb{width:40px;height:52px;border-radius:6px;background:#07090a center/cover no-repeat;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.upload .meta{min-width:0;display:grid;gap:2px}
+.upload .name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload .sub{font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;font-size:10px;font-weight:500;color:var(--amber-hi);background:rgba(255,138,61,.12);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 
-/* segmented: inset well, raised selected key */
-.seg{display:inline-flex;background:var(--well);border:1px solid var(--well-line);border-radius:9px;padding:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
-.seg label{position:relative;cursor:pointer}
+/* segmented */
+.seg{display:inline-flex;background:var(--well);border:1px solid var(--edge);border-radius:12px;padding:3px}
+.seg label{position:relative;cursor:pointer;flex:1}
 .seg input{position:absolute;opacity:0;pointer-events:none}
-.seg span{display:block;padding:5px 11px;border-radius:7px;font-size:12px;color:var(--muted)}
-.seg input:checked+span{background:linear-gradient(180deg,#2b3036,#22262b);color:var(--fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.5)}
+.seg span{display:block;text-align:center;padding:6px 12px;border-radius:9px;font-size:12.5px;color:var(--muted);transition:background .15s,color .15s}
+.seg input:checked+span{background:rgba(255,255,255,.14);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.4)}
 .seg input:focus-visible+span{outline:2px solid var(--amber);outline-offset:1px}
-.seg.mono span{font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+.seg.full{display:flex}
 
-/* plastic chips */
-.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
-.sw{aspect-ratio:1;border-radius:50%;border:0;padding:0;position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 5px rgba(0,0,0,.5);transition:transform .15s}
-.sw:hover{transform:translateY(-1px)}
-.sw[aria-checked=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--amber),0 0 14px var(--amber-glow)}
-.sw:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
-.tint-row{display:flex;align-items:center;gap:10px}
-.tint-name{font-size:12.5px}
-.tint-hex{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.tint-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--well);border:1px solid var(--edge)}
+.tint-name{font-size:13px;font-weight:500}
+.tint-hex{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
 .texts{display:grid;gap:6px}
+.label{font-size:12px;color:var(--dim);margin:0}
 
-/* export dock */
-.export{position:relative;border-top:1px solid var(--line);padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.15))}
-.export .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#e9edef;color:#0c0d0f;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:20}
+.toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#f0f3f4;color:#0a0b0c;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:20}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-@media (max-width:900px){
-  html,body{height:auto}
-  .app{height:auto}
-  main{display:grid}
-  .stage{position:relative;inset:auto;height:min(78vh,720px);padding:20px}
-  .drop-veil{inset:12px}
-  .stage-hint{display:none}
-  aside{position:relative;inset:auto;width:auto;margin:12px max(12px,env(safe-area-inset-left,0px)) 12px max(12px,env(safe-area-inset-right,0px))}
-  .controls{overflow:visible}
-  .export{position:sticky;bottom:0;background:var(--glass)}
+@media (max-width:760px){
+  .stage{padding:68px 12px 150px}
+  .spec{display:none}
+  .dock{left:12px;right:12px;transform:none;justify-content:space-between;flex-wrap:wrap;border-radius:20px}
+  .tab{flex:1;flex-direction:column;gap:4px;padding:6px 4px}
+  .tab .t span{display:none}
+  .tab .t b{font-size:11.5px}
+  .dock .sep{display:none}
+  .swatches{order:-1;width:100%;justify-content:center;padding:4px 0 6px}
+  .pop{left:12px;right:12px;width:auto;transform:none;bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 118px);animation-name:drop}
+  .pop.right{left:12px;right:12px;width:auto}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-<header>
-  <div class="mark">Frost<span>/</span>Folder</div>
-  <p>Put any artwork inside a frosted plastic folder.</p>
-  <span class="tag">Mockup tool · Rev. 04</span>
-</header>
 <main>
   <div class="stage" id="stage">
     <canvas id="view" aria-label="Preview of the folder mockup. Drag to move the artwork."></canvas>
-    <div class="stage-hint" id="hint">Drag to move artwork · drop or paste an image</div>
     <div class="drop-veil" id="veil" hidden>Drop to put it in the folder</div>
   </div>
-  <aside aria-label="Mockup settings">
-    <div class="spec"><b>Spec</b><span id="specLine">—</span></div>
-    <div class="controls">
 
-      <details open>
-        <summary><span class="num">01</span><span class="sec-title">Artwork</span><span class="sec-meta" id="artMeta">Sample</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-        <div class="sec-body">
-          <div class="upload">
-            <div class="thumb" id="artThumb"></div>
-            <div class="meta">
-              <div class="name" id="artName">Sample artwork <span class="chip">Example</span></div>
-              <div class="sub" id="artSub">PNG · JPG · WebP · SVG · or paste</div>
-            </div>
-            <label class="btn" for="artFile">Replace</label>
-            <input class="sr" type="file" id="artFile" accept="image/*">
-          </div>
-          <div class="prop two">
-            <span class="lbl" id="fitLbl">Fit</span>
-            <div class="inline" style="justify-content:space-between">
-              <div class="seg" role="radiogroup" aria-labelledby="fitLbl">
-                <label><input type="radio" name="fit" value="fill" id="fitFill" checked><span>Fill page</span></label>
-                <label><input type="radio" name="fit" value="fit" id="fitFit"><span>Fit inside</span></label>
-              </div>
-              <button class="btn quiet" id="resetPos" type="button">Centre</button>
-            </div>
-          </div>
-          <div class="prop">
-            <label for="zoom">Scale</label>
-            <input type="range" id="zoom" min="40" max="300" step="1" value="100">
-            <output id="zoomOut" for="zoom">100%</output>
-          </div>
-          <div class="prop">
-            <label for="rot">Rotation</label>
-            <div class="inline">
-              <button class="btn icon" id="rotLeft" type="button" aria-label="Rotate 90° left" title="Rotate 90° left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg></button>
-              <input type="range" id="rot" min="-180" max="180" step="1" value="0">
-              <button class="btn icon" id="rotRight" type="button" aria-label="Rotate 90° right" title="Rotate 90° right"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
-            </div>
-            <output id="rotOut" for="rot" title="Double-click to reset">0°</output>
-          </div>
-          <div class="prop">
-            <label for="insertColor">Page</label>
-            <span class="lbl" style="font-size:12px;color:var(--dim)">Colour behind artwork</span>
-            <input type="color" id="insertColor" value="#060d11" style="justify-self:end">
-          </div>
-          <button class="btn quiet" id="clearArt" type="button" style="justify-self:start">Remove artwork</button>
-        </div>
-      </details>
-
-      <details open>
-        <summary><span class="num">02</span><span class="sec-title">Plastic</span><span class="sec-meta" id="plasticMeta">Teal</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-        <div class="sec-body">
-          <div class="swatches" role="radiogroup" aria-label="Plastic colour" id="swatches"></div>
-          <div class="tint-row">
-            <input type="color" id="tint" value="#3f98a6" aria-label="Custom plastic colour">
-            <span class="tint-name" id="tintName">Original teal</span>
-            <span class="tint-hex" id="tintHex">#3F98A6</span>
-          </div>
-          <div class="prop">
-            <label for="frost">Frost</label>
-            <input type="range" id="frost" min="0" max="20" step="0.5" value="8">
-            <output id="frostOut" for="frost">8 px</output>
-          </div>
-          <div class="prop">
-            <label for="density">Density</label>
-            <input type="range" id="density" min="0" max="1" step="0.01" value="0.5">
-            <output id="densityOut" for="density">50</output>
-          </div>
-          <div class="prop">
-            <label for="glow">Edge light</label>
-            <input type="range" id="glow" min="0" max="1" step="0.01" value="1">
-            <output id="glowOut" for="glow">100</output>
-          </div>
-          <div class="prop">
-            <label for="grain">Grain</label>
-            <input type="range" id="grain" min="0" max="0.3" step="0.01" value="0.06">
-            <output id="grainOut" for="grain">6</output>
-          </div>
-        </div>
-      </details>
-
-      <details open>
-        <summary><span class="num">03</span><span class="sec-title">Cover print</span><span class="sec-meta" id="printMeta">Text</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-        <div class="sec-body">
-          <label class="switch">Show cover text <input type="checkbox" id="showText" checked></label>
-          <div class="texts">
-            <label class="sr" for="title">Title</label><input type="text" id="title" value="DROP 01" maxlength="40">
-            <label class="sr" for="line1">First line</label><input type="text" id="line1" value="UNISEX CLOTHING COLLECTION" maxlength="60">
-            <label class="sr" for="line2">Second line</label><input type="text" id="line2" value="NEW YORK · 2026" maxlength="60">
-            <label class="sr" for="footer">Footer</label><input type="text" id="footer" value="MADE TO MOVE FREELY" maxlength="60">
-          </div>
-          <div class="upload">
-            <div class="thumb" id="logoThumb" style="background-size:contain"></div>
-            <div class="meta">
-              <div class="name" id="logoName">No logo</div>
-              <div class="sub">Printed sharp on top · PNG · SVG</div>
-            </div>
-            <label class="btn" for="logoFile">Upload</label>
-            <input class="sr" type="file" id="logoFile" accept="image/*">
-          </div>
-          <div class="prop two">
-            <label for="logoPos">Position</label>
-            <select id="logoPos">
-              <option value="bottom-right">Bottom right</option>
-              <option value="center">Centre</option>
-              <option value="under-title">Under the title</option>
-              <option value="top-right">Top right</option>
-            </select>
-          </div>
-          <div class="prop">
-            <label for="logoSize">Logo width</label>
-            <input type="range" id="logoSize" min="30" max="340" step="1" value="200">
-            <output id="logoSizeOut" for="logoSize">200</output>
-          </div>
-          <button class="btn quiet" id="clearLogo" type="button" style="justify-self:start">Remove logo</button>
-        </div>
-      </details>
-
-      <details open>
-        <summary><span class="num">04</span><span class="sec-title">Scene</span><span class="sec-meta" id="sceneMeta">2 clips</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-        <div class="sec-body">
-          <label class="switch">Paperclip <input type="checkbox" id="paperclip" checked></label>
-          <label class="switch">Binder clip <input type="checkbox" id="binder" checked></label>
-          <div class="prop">
-            <label for="bg">Background</label>
-            <span class="lbl" id="bgHex" style="font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em">#0B0C0A</span>
-            <input type="color" id="bg" value="#0b0c0a" style="justify-self:end">
-          </div>
-          <label class="switch">Transparent background <input type="checkbox" id="transparent"></label>
-        </div>
-      </details>
+  <div class="topbar">
+    <div class="mark glass">Frost<span>/</span>Folder</div>
+    <div class="top-right">
+      <span class="spec glass" id="specLine">—</span>
+      <button class="pill" type="button" data-pop="export" aria-expanded="false" aria-controls="pop-export">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+        Export
+      </button>
     </div>
+  </div>
 
-    <div class="export">
-      <div class="row">
-        <div class="seg mono" role="radiogroup" aria-label="File format">
-          <label><input type="radio" name="fmt" value="png" checked><span>PNG</span></label>
-          <label><input type="radio" name="fmt" value="jpg"><span>JPG</span></label>
-          <label><input type="radio" name="fmt" value="webp"><span>WEBP</span></label>
-        </div>
-        <div class="seg mono" role="radiogroup" aria-label="Export size">
-          <label><input type="radio" name="scale" value="1"><span>1×</span></label>
-          <label><input type="radio" name="scale" value="2" checked><span>2×</span></label>
-          <label><input type="radio" name="scale" value="3"><span>3×</span></label>
-        </div>
+  <!-- export -->
+  <section class="pop right glass" id="pop-export" aria-labelledby="h-export" hidden>
+    <div class="pop-head"><h2 id="h-export">Export</h2><button class="x" type="button" data-pop="export" aria-label="Close export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <p class="label" id="fmtLbl">Format</p>
+    <div class="seg full" role="radiogroup" aria-labelledby="fmtLbl">
+      <label><input type="radio" name="fmt" value="png" checked><span>PNG</span></label>
+      <label><input type="radio" name="fmt" value="jpg"><span>JPG</span></label>
+      <label><input type="radio" name="fmt" value="webp"><span>WebP</span></label>
+    </div>
+    <p class="label" id="scaleLbl">Size</p>
+    <div class="seg full" role="radiogroup" aria-labelledby="scaleLbl">
+      <label><input type="radio" name="scale" value="1"><span>1×</span></label>
+      <label><input type="radio" name="scale" value="2" checked><span>2×</span></label>
+      <label><input type="radio" name="scale" value="3"><span>3×</span></label>
+    </div>
+    <button class="lamp" id="exportBtn" type="button">Download <span class="size" id="exportSize">1472 × 1840</span></button>
+  </section>
+
+  <!-- artwork -->
+  <section class="pop glass" id="pop-artwork" aria-labelledby="h-art" hidden>
+    <div class="pop-head"><h2 id="h-art">Artwork</h2><button class="x" type="button" data-pop="artwork" aria-label="Close artwork"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <div class="upload">
+      <div class="thumb" id="artThumb"></div>
+      <div class="meta">
+        <div class="name" id="artName">Sample artwork <span class="chip">Example</span></div>
+        <div class="sub" id="artSub">PNG · JPG · WebP · SVG</div>
       </div>
-      <button class="lamp" id="exportBtn" type="button">Download <span class="size" id="exportSize">1472 × 1840 PX</span></button>
+      <label class="btn" for="artFile">Replace</label>
+      <input class="sr" type="file" id="artFile" accept="image/*">
     </div>
-  </aside>
+    <div class="inline" style="justify-content:space-between">
+      <div class="seg" role="radiogroup" aria-label="How the artwork fits">
+        <label><input type="radio" name="fit" value="fill" id="fitFill" checked><span>Fill page</span></label>
+        <label><input type="radio" name="fit" value="fit" id="fitFit"><span>Fit inside</span></label>
+      </div>
+      <button class="btn quiet" id="resetPos" type="button">Re-centre</button>
+    </div>
+    <div class="prop">
+      <label for="zoom">Scale</label>
+      <input type="range" id="zoom" min="40" max="300" step="1" value="100">
+      <output id="zoomOut" for="zoom">100%</output>
+    </div>
+    <div class="prop">
+      <label for="rot">Rotate</label>
+      <div class="inline">
+        <button class="btn icon" id="rotLeft" type="button" aria-label="Rotate 90° left" title="Rotate 90° left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg></button>
+        <input type="range" id="rot" min="-180" max="180" step="1" value="0">
+        <button class="btn icon" id="rotRight" type="button" aria-label="Rotate 90° right" title="Rotate 90° right"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+      </div>
+      <output id="rotOut" for="rot" title="Double-click to reset">0°</output>
+    </div>
+    <div class="prop">
+      <label for="insertColor">Page</label>
+      <span class="lbl" style="font-size:12px;color:var(--dim)">Colour behind artwork</span>
+      <input type="color" id="insertColor" value="#060d11" style="justify-self:end">
+    </div>
+    <div class="inline" style="justify-content:space-between">
+      <p class="hint">Drag the folder to move it. Drop or paste images anywhere.</p>
+      <button class="btn quiet" id="clearArt" type="button">Remove</button>
+    </div>
+  </section>
+
+  <!-- plastic -->
+  <section class="pop glass" id="pop-plastic" aria-labelledby="h-plastic" hidden>
+    <div class="pop-head"><h2 id="h-plastic">Plastic</h2><button class="x" type="button" data-pop="plastic" aria-label="Close plastic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <div class="tint-row">
+      <input type="color" id="tint" value="#3f98a6" aria-label="Custom plastic colour">
+      <span class="tint-name" id="tintName">Original teal</span>
+      <span class="tint-hex" id="tintHex">#3F98A6</span>
+    </div>
+    <div class="prop">
+      <label for="frost">Frost</label>
+      <input type="range" id="frost" min="0" max="20" step="0.5" value="8">
+      <output id="frostOut" for="frost">8 px</output>
+    </div>
+    <div class="prop">
+      <label for="density">Density</label>
+      <input type="range" id="density" min="0" max="1" step="0.01" value="0.5">
+      <output id="densityOut" for="density">50</output>
+    </div>
+    <div class="prop">
+      <label for="glow">Edge light</label>
+      <input type="range" id="glow" min="0" max="1" step="0.01" value="1">
+      <output id="glowOut" for="glow">100</output>
+    </div>
+    <div class="prop">
+      <label for="grain">Grain</label>
+      <input type="range" id="grain" min="0" max="0.3" step="0.01" value="0.06">
+      <output id="grainOut" for="grain">6</output>
+    </div>
+  </section>
+
+  <!-- print -->
+  <section class="pop glass" id="pop-print" aria-labelledby="h-print" hidden>
+    <div class="pop-head"><h2 id="h-print">Cover print</h2><button class="x" type="button" data-pop="print" aria-label="Close cover print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <label class="switch">Show cover text <input type="checkbox" id="showText" checked></label>
+    <div class="texts">
+      <label class="sr" for="title">Title</label><input type="text" id="title" value="DROP 01" maxlength="40">
+      <label class="sr" for="line1">First line</label><input type="text" id="line1" value="UNISEX CLOTHING COLLECTION" maxlength="60">
+      <label class="sr" for="line2">Second line</label><input type="text" id="line2" value="NEW YORK · 2026" maxlength="60">
+      <label class="sr" for="footer">Footer</label><input type="text" id="footer" value="MADE TO MOVE FREELY" maxlength="60">
+    </div>
+    <div class="upload">
+      <div class="thumb" id="logoThumb" style="background-size:contain"></div>
+      <div class="meta">
+        <div class="name" id="logoName">No logo</div>
+        <div class="sub">Printed sharp · PNG · SVG</div>
+      </div>
+      <label class="btn" for="logoFile">Upload</label>
+      <input class="sr" type="file" id="logoFile" accept="image/*">
+    </div>
+    <div class="prop two">
+      <label for="logoPos">Position</label>
+      <select id="logoPos">
+        <option value="bottom-right">Bottom right</option>
+        <option value="center">Centre</option>
+        <option value="under-title">Under the title</option>
+        <option value="top-right">Top right</option>
+      </select>
+    </div>
+    <div class="prop">
+      <label for="logoSize">Logo size</label>
+      <input type="range" id="logoSize" min="30" max="340" step="1" value="200">
+      <output id="logoSizeOut" for="logoSize">200</output>
+    </div>
+    <button class="btn quiet" id="clearLogo" type="button" style="justify-self:start">Remove logo</button>
+  </section>
+
+  <!-- scene -->
+  <section class="pop glass" id="pop-scene" aria-labelledby="h-scene" hidden>
+    <div class="pop-head"><h2 id="h-scene">Scene</h2><button class="x" type="button" data-pop="scene" aria-label="Close scene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <label class="switch">Paperclip <input type="checkbox" id="paperclip" checked></label>
+    <label class="switch">Binder clip <input type="checkbox" id="binder" checked></label>
+    <div class="prop">
+      <label for="bg">Background</label>
+      <span class="lbl" id="bgHex" style="font-family:var(--mono);font-size:11px;color:var(--dim)">#0B0C0A</span>
+      <input type="color" id="bg" value="#0b0c0a" style="justify-self:end">
+    </div>
+    <label class="switch">Transparent background <input type="checkbox" id="transparent"></label>
+  </section>
+
+  <!-- dock -->
+  <nav class="dock glass" aria-label="Mockup settings">
+    <button class="tab" type="button" data-pop="artwork" aria-expanded="false" aria-controls="pop-artwork">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg></span>
+      <span class="t"><b>Artwork</b><span id="artMeta">Sample</span></span>
+    </button>
+    <button class="tab" type="button" data-pop="plastic" aria-expanded="false" aria-controls="pop-plastic">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg></span>
+      <span class="t"><b>Plastic</b><span id="plasticMeta">Teal</span></span>
+    </button>
+    <button class="tab" type="button" data-pop="print" aria-expanded="false" aria-controls="pop-print">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"></path><path d="M12 5v14"></path><path d="M9 19h6"></path></svg></span>
+      <span class="t"><b>Print</b><span id="printMeta">Text</span></span>
+    </button>
+    <button class="tab" type="button" data-pop="scene" aria-expanded="false" aria-controls="pop-scene">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7l-6.5 6.5a2.1 2.1 0 0 0 3 3L18 10a4.2 4.2 0 0 0-6-6l-6.5 6.5a6.4 6.4 0 0 0 9 9L20 14"></path></svg></span>
+      <span class="t"><b>Scene</b><span id="sceneMeta">2 clips</span></span>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="swatches" role="radiogroup" aria-label="Plastic colour" id="swatches"></div>
+  </nav>
 </main>
-</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -742,9 +760,19 @@ PRESETS.forEach(([name, c]) => {
 });
 $('tint').addEventListener('input', (e) => { state.tint = e.target.value; paintSwatches(); schedule(); save(); });
 
-function updateExportLabel() { $('exportSize').textContent = `${DW * state.scale} × ${DH * state.scale} PX`; }
+function updateExportLabel() { $('exportSize').textContent = `${DW * state.scale} × ${DH * state.scale}`; }
 document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', () => { state.fmt = r.value; updateReadouts(); save(); }));
 document.querySelectorAll('input[name=scale]').forEach(r => r.addEventListener('change', () => { state.scale = +r.value; updateExportLabel(); updateReadouts(); save(); }));
+
+// dock + popovers: one open at a time
+let openName = null;
+function openPop(name) {
+  openName = openName === name ? null : name;
+  document.querySelectorAll('.pop').forEach(p => { p.hidden = p.id !== 'pop-' + openName; });
+  document.querySelectorAll('[aria-controls^="pop-"]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.pop === openName)));
+}
+document.querySelectorAll('[data-pop]').forEach(b => b.addEventListener('click', () => openPop(b.dataset.pop)));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openName) openPop(openName); });
 
 // drag the artwork on the preview
 let drag = null;
