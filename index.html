@@ -149,7 +149,7 @@ button{font:inherit;cursor:pointer}
         <div class="upload">
           <div class="thumb" id="artThumb"></div>
           <div class="meta">
-            <div class="name" id="artName">Sample artwork <span class="chip">Example</span></div>
+            <div class="name" id="artName">No artwork yet</div>
             <div class="sub">PNG, JPG, WebP or SVG · or paste</div>
           </div>
           <label class="btn" for="artFile">Upload</label>
@@ -291,7 +291,7 @@ const PRESETS = [
 ];
 
 const state = {
-  art: null, artName: '', sample: true, fit: 'fill', zoom: 1, ox: 0, oy: 0, rot: 0, insertColor: '#060d11',
+  art: null, artName: '', sample: false, fit: 'fill', zoom: 1, ox: 0, oy: 0, rot: 0, insertColor: '#060d11',
   tint: '#3f98a6', frost: 8, density: 0.5, glow: 1, grain: 0.06,
   showText: true, title: 'DROP 01', line1: 'UNISEX CLOTHING COLLECTION', line2: 'NEW YORK · 2026', footer: 'MADE TO MOVE FREELY',
   logo: null, logoName: '', logoPos: 'bottom-right', logoSize: 200,
@@ -392,20 +392,6 @@ function getMask(S, x0, y0, w, h) {
   if (maskCache.size > 6) maskCache.clear();
   maskCache.set(key, m);
   return m;
-}
-
-// sample artwork so the tool opens working
-function makeSample() {
-  const c = document.createElement('canvas'); c.width = 762; c.height = 1090;
-  const x = c.getContext('2d');
-  let g = x.createLinearGradient(0, 0, 0, 1090); g.addColorStop(0, '#16110e'); g.addColorStop(0.6, '#2b1b13'); g.addColorStop(1, '#0e0b0a');
-  x.fillStyle = g; x.fillRect(0, 0, 762, 1090);
-  g = x.createRadialGradient(470, 430, 20, 470, 430, 330); g.addColorStop(0, '#ffb35c'); g.addColorStop(0.35, '#ff6a2b'); g.addColorStop(0.7, 'rgba(255,90,40,0.25)'); g.addColorStop(1, 'rgba(255,90,40,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 762, 1090);
-  x.fillStyle = '#ff7a35'; x.beginPath(); x.arc(470, 430, 150, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#0e0b0a'; x.fillRect(0, 640, 762, 450);
-  x.strokeStyle = 'rgba(255,170,110,0.45)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 640); x.lineTo(762, 640); x.stroke();
-  return c;
 }
 
 // ---------- drawing ----------
@@ -604,7 +590,7 @@ function loadFile(file) {
 function setArtName() {
   const el = $('artName'); el.textContent = '';
   if (state.sample) { el.append('Sample artwork '); const c = document.createElement('span'); c.className = 'chip'; c.textContent = 'Example'; el.append(c); }
-  else el.textContent = state.art ? state.artName : 'No artwork';
+  else el.textContent = state.art ? state.artName : 'No artwork yet';
 }
 async function useArt(file) {
   try {
@@ -736,7 +722,8 @@ function restore() {
 
 // ---------- start ----------
 restore();
-state.art = makeSample(); state.sample = true; setArtName(); setThumb($('artThumb'), state.art);
+// opens like the reference: empty dark page inside the folder
+state.art = null; state.sample = false; setArtName();
 paintSwatches(); updateExportLabel(); paintRanges();
 Promise.all([lightReady, document.fonts ? document.fonts.load('500 12px Montserrat').catch(() => {}) : null]).then(() => { lightCache.clear(); sizeView(); });
 sizeView();
