@@ -669,7 +669,7 @@ function sizeView() {
   view.style.width = cssW + 'px'; view.style.height = (cssW * DH / DW) + 'px';
   previewS = (cssW * dpr) / DW;
   view.width = Math.round(DW * previewS); view.height = Math.round(DH * previewS);
-  schedule();
+  render(view, previewS, state); updateReadouts(); // draw now: resizing clears the canvas, a deferred draw would flash blank
 }
 function schedule() { updateReadouts(); if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; render(view, previewS, state); }); }
 
