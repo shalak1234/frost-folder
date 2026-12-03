@@ -593,6 +593,7 @@ document.querySelectorAll('input[name=fit]').forEach(r => r.addEventListener('ch
 
 function setRot(v) {
   v = ((Math.round(v) + 180) % 360 + 360) % 360 - 180;
+  if (v === -180) v = 180;
   state.rot = v; $('rot').value = v; $('rotOut').textContent = v + '°'; schedule();
 }
 $('rotLeft').addEventListener('click', () => setRot(Math.round(state.rot / 90) * 90 - 90));
