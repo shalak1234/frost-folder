@@ -92,6 +92,9 @@ button{font:inherit;cursor:pointer}
 .upload{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 10px;border:1px solid var(--line);border-radius:14px;background:var(--raise)}
 .thumb{width:42px;height:54px;border-radius:6px;background:#0a0c0d center/cover no-repeat;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.45)}
 .upload .meta{min-width:0;flex:1;display:grid;gap:2px}
+.upload{flex-wrap:wrap}
+.up-actions{display:flex;gap:8px;width:100%}
+.up-actions>.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .upload .name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upload .sub{font-size:12px;color:var(--dim)}
 .chip{display:inline-block;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-hi);background:var(--accent-soft);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}
@@ -150,9 +153,15 @@ button{font:inherit;cursor:pointer}
           <div class="thumb" id="artThumb"></div>
           <div class="meta">
             <div class="name" id="artName">No artwork yet</div>
-            <div class="sub">PNG, JPG, WebP or SVG · or paste</div>
+            <div class="sub">PNG, JPG, WebP or SVG</div>
           </div>
-          <label class="btn" for="artFile">Upload</label>
+          <div class="up-actions">
+            <label class="btn" for="artFile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M7 9l5-5 5 5"></path><path d="M5 20h14"></path></svg>Upload</label>
+            <button class="btn" id="pasteBtn" type="button" title="Paste an image you copied">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg>
+              Paste
+            </button>
+          </div>
           <input class="sr" type="file" id="artFile" accept="image/*">
         </div>
         <div class="row between">
@@ -672,6 +681,18 @@ window.addEventListener('dragover', (e) => { e.preventDefault(); });
 window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('veil').hidden = true; });
 window.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('veil').hidden = true; const f = e.dataTransfer?.files?.[0]; if (f) useArt(f); });
 window.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (f) useArt(f); });
+// Paste button: read an image from the clipboard; where the browser won't allow it, point to the keyboard shortcut
+const pasteKeys = () => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl') + '+V';
+$('pasteBtn').addEventListener('click', async () => {
+  if (!navigator.clipboard || !navigator.clipboard.read) { toast(`Press ${pasteKeys()} to paste an image`); return; }
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => /^image\//.test(t));
+      if (type) { const blob = await item.getType(type); useArt(new File([blob], 'Pasted image', { type })); return; }
+    }
+    toast('No image on your clipboard. Copy an image, then press Paste.');
+  } catch (e) { toast(`Press ${pasteKeys()} to paste an image`); }
+});
 
 // ---------- export ----------
 const inViewer = !!(window.claude && typeof window.claude.use === 'function');
